@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { MODO_DEMO } from "@/lib/config";
-import { obtenerContexto, obtenerUsuario } from "@/lib/datos";
+import { obtenerContexto, obtenerUsuario, tieneFamilia } from "@/lib/datos";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { EstadoForm } from "./auth";
 
@@ -98,4 +98,57 @@ export async function aceptarInvitacion(fd: FormData) {
   const { error } = await supabase.rpc("aceptar_invitacion", { p_token: token });
   if (error) redirect(`/invitacion/${token}?error=${encodeURIComponent(error.message)}`);
   redirect("/inicio");
+}
+
+// ---------------------------------------------------------------------
+// Gestión de miembros
+// ---------------------------------------------------------------------
+const ROLES = ["admin", "editor", "lector"] as const;
+
+async function miembrosDelNido(familiaId: string) {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from("miembros").select("user_id, rol").eq("familia_id", familiaId);
+  return { supabase, miembros: data ?? [] };
+}
+
+/** Admin: cambia el rol de otra persona. Nunca deja el nido sin admin. */
+export async function cambiarRol(fd: FormData) {
+  const ctx = await obtenerContexto();
+  const userId = texto(fd, "user_id");
+  const rol = texto(fd, "rol") as (typeof ROLES)[number];
+  if (ctx.rol !== "admin" || MODO_DEMO || !ROLES.includes(rol)) return;
+
+  const { supabase, miembros } = await miembrosDelNido(ctx.familiaId);
+  const objetivo = miembros.find((m) => m.user_id === userId);
+  if (!objetivo) return;
+  const admins = miembros.filter((m) => m.rol === "admin");
+  if (objetivo.rol === "admin" && rol !== "admin" && admins.length < 2) return;
+
+  await supabase.from("miembros").update({ rol }).eq("familia_id", ctx.familiaId).eq("user_id", userId);
+  refresh();
+}
+
+/** Admin: quita a otra persona del nido. */
+export async function quitarMiembro(fd: FormData) {
+  const ctx = await obtenerContexto();
+  const userId = texto(fd, "user_id");
+  if (ctx.rol !== "admin" || MODO_DEMO || userId === ctx.usuario.id) return;
+
+  const { supabase, miembros } = await miembrosDelNido(ctx.familiaId);
+  if (!miembros.some((m) => m.user_id === userId)) return;
+  await supabase.from("miembros").delete().eq("familia_id", ctx.familiaId).eq("user_id", userId);
+  refresh();
+}
+
+/** Cualquiera: salir del nido (si no es la última persona ni la única admin). */
+export async function salirDelNido() {
+  const ctx = await obtenerContexto();
+  if (MODO_DEMO) redirect("/");
+  const { supabase, miembros } = await miembrosDelNido(ctx.familiaId);
+  const otros = miembros.filter((m) => m.user_id !== ctx.usuario.id);
+  if (!otros.length) return;
+  if (ctx.rol === "admin" && !otros.some((m) => m.rol === "admin")) return;
+
+  await supabase.from("miembros").delete().eq("familia_id", ctx.familiaId).eq("user_id", ctx.usuario.id);
+  redirect((await tieneFamilia()) ? "/inicio" : "/onboarding");
 }

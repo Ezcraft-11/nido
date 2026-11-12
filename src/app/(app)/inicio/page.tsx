@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CambiarBebe } from "@/components/app/cambiar-bebe";
 import { TarjetaRecuerdoCompacta } from "@/components/app/tarjeta-recuerdo";
 import { Avatar, Esqueleto, Etiqueta } from "@/components/ui/basicos";
 import { BotonLink } from "@/components/ui/boton";
@@ -86,6 +87,7 @@ async function Contenido() {
           )}
         </div>
       </header>
+      <CambiarBebe bebes={ctx.bebes} activo={bebe.id} className="-mt-2 lg:hidden" />
 
       {/* Aviso de cumplemes */}
       {aviso && (

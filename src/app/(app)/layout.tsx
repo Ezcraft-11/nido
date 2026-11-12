@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { cerrarSesion } from "@/acciones/auth";
+import { CambiarBebe } from "@/components/app/cambiar-bebe";
 import { BarraPestanas, NavLateral } from "@/components/app/navegacion";
 import { Avatar, Esqueleto } from "@/components/ui/basicos";
 import { IconoCandado, IconoSalir, Logo } from "@/components/ui/iconos";
@@ -9,15 +10,18 @@ import { edadExacta, hoyISO, textoEdad } from "@/lib/edad";
 import { obtenerContexto } from "@/lib/datos";
 
 async function TarjetaBebe() {
-  const { bebe } = await obtenerContexto();
+  const { bebe, bebes } = await obtenerContexto();
   const edad = textoEdad(edadExacta(bebe.fechaNacimiento, hoyISO()));
   return (
-    <div className="flex items-center gap-3 rounded-[18px] bg-lienzo p-3">
-      <Avatar nombre={bebe.nombre} url={bebe.fotoUrl} tam={40} indice={2} />
-      <div className="min-w-0">
-        <p className="t-h3 truncate text-[15px]">{bebe.nombre}</p>
-        <p className="t-small truncate">{edad}</p>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-3 rounded-[18px] bg-lienzo p-3">
+        <Avatar nombre={bebe.nombre} url={bebe.fotoUrl} tam={40} indice={2} />
+        <div className="min-w-0">
+          <p className="t-h3 truncate text-[15px]">{bebe.nombre}</p>
+          <p className="t-small truncate">{edad}</p>
+        </div>
       </div>
+      <CambiarBebe bebes={bebes} activo={bebe.id} className="px-1" />
     </div>
   );
 }

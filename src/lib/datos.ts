@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { BUCKET_RECUERDOS, MODO_DEMO } from "./config";
+import { BUCKET_RECUERDOS, COOKIE_BEBE, MODO_DEMO } from "./config";
 import {
   DEMO_CATALOGO,
   DEMO_CONTEXTO,
@@ -81,7 +82,9 @@ export const obtenerContexto = cache(async (): Promise<Contexto> => {
     .order("creado");
   if (!bebes?.length) redirect("/onboarding");
 
-  const b = bebes[0];
+  // Bebé activo: el que se eligió (cookie) si sigue en este nido; si no, el primero.
+  const elegido = (await cookies()).get(COOKIE_BEBE)?.value;
+  const b = bebes.find((x) => x.id === elegido) ?? bebes[0];
   const urls = await firmar(supabase, b.foto_path ? [b.foto_path] : []);
   const bebe: Bebe = {
     id: b.id,
@@ -315,6 +318,32 @@ export async function obtenerPreferenciaAvisos(): Promise<boolean> {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.from("perfiles").select("avisos_correo").eq("id", usuario.id).maybeSingle();
   return data?.avisos_correo ?? true;
+}
+
+/** Datos de un bebé del nido para editarlo. */
+export async function obtenerBebe(id: string) {
+  const ctx = await obtenerContexto();
+  if (MODO_DEMO || id === ctx.bebe.id) return { ctx, bebe: id === ctx.bebe.id ? ctx.bebe : null };
+  if (!ctx.bebes.some((b) => b.id === id)) return { ctx, bebe: null };
+  const supabase = await crearClienteServidor();
+  const { data: b } = await supabase
+    .from("bebes")
+    .select("id, nombre, fecha_nacimiento, sexo, peso_nacer_kg, talla_nacer_cm")
+    .eq("id", id)
+    .maybeSingle();
+  return {
+    ctx,
+    bebe: b
+      ? {
+          id: b.id,
+          nombre: b.nombre,
+          fechaNacimiento: b.fecha_nacimiento,
+          sexo: b.sexo as "f" | "m" | null,
+          pesoNacerKg: b.peso_nacer_kg === null ? null : Number(b.peso_nacer_kg),
+          tallaNacerCm: b.talla_nacer_cm === null ? null : Number(b.talla_nacer_cm),
+        }
+      : null,
+  };
 }
 
 export async function obtenerFamilia(): Promise<{ ctx: Contexto; miembros: Miembro[]; invitaciones: Invitacion[] }> {
