@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de diseño de Nido — mismos nombres y valores que las colecciones
+ * "Nido · Color · Claro" / "Nido · Color · Oscuro" del archivo de Figma.
+ */
+:root {
+  --fondo-lienzo: #fbf7f2;
+  --fondo-superficie: #ffffff;
+  --fondo-hundido: #f3ece3;
+  --fondo-inverso: #3d3a47;
+  --borde-suave: #eadfd3;
+
+  --marca-durazno: #e8a598;
+  --marca-durazno-fuerte: #c9776a;
+  --marca-durazno-suave: #fbe5e0;
+
+  --acento-salvia: #a8c5b8;
+  --acento-salvia-fuerte: #5f8c7a;
+  --acento-salvia-suave: #e4efea;
+  --acento-lavanda: #c9b6e4;
+  --acento-lavanda-fuerte: #7e64a8;
+  --acento-lavanda-suave: #efe8f8;
+  --acento-mantequilla: #f4d58d;
+  --acento-mantequilla-suave: #fcf2d9;
+  --acento-mantequilla-texto: #9a7420;
+
+  --texto-primario: #3d3a47;
+  --texto-secundario: #6e6a78;
+  --texto-terciario: #a39fab;
+  --texto-sobre-acento: #ffffff;
+  --texto-inverso: #ffffff;
+
+  --sombra: 0 8px 24px rgb(61 58 71 / 0.08);
+  --sombra-suave: 0 2px 8px rgb(61 58 71 / 0.06);
+  --sombra-boton: 0 6px 16px rgb(201 119 106 / 0.3);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo-lienzo: #1f1c22;
+    --fondo-superficie: #2a2630;
+    --fondo-hundido: #332e39;
+    --fondo-inverso: #f3eee8;
+    --borde-suave: #3d3741;
+
+    --marca-durazno: #e8a598;
+    --marca-durazno-fuerte: #e0907f;
+    --marca-durazno-suave: #3f2c2d;
+
+    --acento-salvia: #7fa694;
+    --acento-salvia-fuerte: #a8c5b8;
+    --acento-salvia-suave: #25332d;
+    --acento-lavanda: #a993cc;
+    --acento-lavanda-fuerte: #c9b6e4;
+    --acento-lavanda-suave: #302a3d;
+    --acento-mantequilla: #d9b866;
+    --acento-mantequilla-suave: #3a3324;
+    --acento-mantequilla-texto: #e6c473;
+
+    --texto-primario: #f3eee8;
+    --texto-secundario: #bdb6c2;
+    --texto-terciario: #8a8492;
+    --texto-sobre-acento: #ffffff;
+    --texto-inverso: #1f1c22;
+
+    --sombra: 0 8px 24px rgb(0 0 0 / 0.25);
+    --sombra-suave: 0 2px 8px rgb(0 0 0 / 0.2);
+    --sombra-boton: 0 6px 16px rgb(0 0 0 / 0.3);
+
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-lienzo: var(--fondo-lienzo);
+  --color-superficie: var(--fondo-superficie);
+  --color-hundido: var(--fondo-hundido);
+  --color-inverso: var(--fondo-inverso);
+  --color-borde: var(--borde-suave);
+
+  --color-durazno: var(--marca-durazno);
+  --color-durazno-fuerte: var(--marca-durazno-fuerte);
+  --color-durazno-suave: var(--marca-durazno-suave);
+  --color-salvia: var(--acento-salvia);
+  --color-salvia-fuerte: var(--acento-salvia-fuerte);
+  --color-salvia-suave: var(--acento-salvia-suave);
+  --color-lavanda: var(--acento-lavanda);
+  --color-lavanda-fuerte: var(--acento-lavanda-fuerte);
+  --color-lavanda-suave: var(--acento-lavanda-suave);
+  --color-mantequilla: var(--acento-mantequilla);
+  --color-mantequilla-suave: var(--acento-mantequilla-suave);
+  --color-mantequilla-texto: var(--acento-mantequilla-texto);
+
+  --color-tinta: var(--texto-primario);
+  --color-tinta-2: var(--texto-secundario);
+  --color-tinta-3: var(--texto-terciario);
+  --color-sobre-acento: var(--texto-sobre-acento);
+  --color-tinta-inversa: var(--texto-inverso);
+
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+
+  --shadow-tarjeta: var(--sombra);
+  --shadow-suave: var(--sombra-suave);
+  --shadow-boton: var(--sombra-boton);
+
+  --radius-tarjeta: 24px;
+  --radius-campo: 16px;
+}
+
+body {
+  background: var(--fondo-lienzo);
+  color: var(--texto-primario);
+}
+
+@layer components {
+  .t-display {
+    @apply font-serif text-[40px] leading-[46px] font-semibold tracking-tight;
+  }
+  .t-h1 {
+    @apply font-serif text-[28px] leading-[34px] font-semibold tracking-tight;
+  }
+  .t-h2 {
+    @apply font-serif text-[22px] leading-[28px] font-semibold tracking-tight;
+  }
+  .t-h3 {
+    @apply text-[17px] leading-6 font-bold;
+  }
+  .t-small {
+    @apply text-[13px] leading-[18px] text-tinta-2;
+  }
+  .t-cap {
+    @apply text-[11px] leading-[14px] font-bold tracking-[0.08em] uppercase text-tinta-3;
+  }
+  .tarjeta {
+    @apply rounded-tarjeta bg-superficie shadow-tarjeta;
+  }
+}
+
+/* Páginas legales: tipografía de lectura */
+.legal h1 { @apply mb-4 font-serif text-[28px] leading-[34px] font-semibold tracking-tight lg:text-[36px] lg:leading-[42px]; }
+.legal h2 { @apply mt-9 mb-2 text-[17px] leading-6 font-bold; }
+.legal p, .legal li { @apply text-[15px] leading-[24px] text-tinta-2; }
+.legal p + p { @apply mt-3; }
+.legal ul { @apply mt-2 flex list-disc flex-col gap-2 pl-5; }
+.legal b { @apply font-bold text-tinta; }
+.legal a { @apply font-bold text-durazno-fuerte underline-offset-2 hover:underline; }
+.legal .resumen { @apply rounded-tarjeta bg-salvia-suave p-5 text-tinta; }
+
+/* Marcadores de foto (degradados pastel) mientras no hay imagen real */
+.foto-1 { background: linear-gradient(135deg, #f6c9be, #f3dcc8); }
+.foto-2 { background: linear-gradient(135deg, #c8ddd2, #e9e1c9); }
+.foto-3 { background: linear-gradient(135deg, #dccdf0, #f5d9de); }
+.foto-4 { background: linear-gradient(135deg, #f8e2b0, #f5cbbf); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .aparecer {
+    animation: aparecer 0.35s ease-out both;
+  }
+  @keyframes aparecer {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
