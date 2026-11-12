@@ -248,6 +248,15 @@ export async function obtenerCrecimiento() {
   return { ctx, medidas: await leerMedidas(ctx) };
 }
 
+/** ¿La persona con sesión recibe avisos de cumplemes por correo? */
+export async function obtenerPreferenciaAvisos(): Promise<boolean> {
+  const { usuario } = await obtenerContexto();
+  if (MODO_DEMO) return true;
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from("perfiles").select("avisos_correo").eq("id", usuario.id).maybeSingle();
+  return data?.avisos_correo ?? true;
+}
+
 export async function obtenerFamilia(): Promise<{ ctx: Contexto; miembros: Miembro[]; invitaciones: Invitacion[] }> {
   const ctx = await obtenerContexto();
   if (MODO_DEMO) return { ctx, miembros: DEMO_MIEMBROS, invitaciones: DEMO_INVITACIONES };

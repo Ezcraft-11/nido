@@ -52,6 +52,7 @@ export default function Privacidad() {
       <ul>
         <li><b>Supabase</b> — base de datos, autenticación y almacenamiento de fotos. Los servidores pueden estar fuera de México (por ejemplo, Estados Unidos).</li>
         <li><b>Vercel</b> — alojamiento de la aplicación web.</li>
+        <li><b>Resend</b> — envío de los avisos de cumplemes por correo (recibe tu correo, tu nombre y el nombre del bebé). Puedes apagarlos en Familia o con el enlace de cada correo.</li>
         <li><b>Google</b> — solo si eliges iniciar sesión con tu cuenta de Google.</li>
       </ul>
       <p>Fuera de eso, solo compartiríamos datos si una autoridad competente lo requiere conforme a la ley.</p>

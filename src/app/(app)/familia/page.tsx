@@ -4,14 +4,15 @@ import { cancelarInvitacion } from "@/acciones/familia";
 import { FormularioInvitar } from "@/components/app/formulario-invitar";
 import { Avatar, Esqueleto, Etiqueta, etiquetaRol } from "@/components/ui/basicos";
 import { IconoEscudo } from "@/components/ui/iconos";
-import { obtenerFamilia } from "@/lib/datos";
+import { AvisosCorreo } from "@/components/app/avisos-correo";
+import { obtenerFamilia, obtenerPreferenciaAvisos } from "@/lib/datos";
 import { fechaCorta } from "@/lib/edad";
 import type { Rol } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Familia" };
 
 async function Contenido() {
-  const { ctx, miembros, invitaciones } = await obtenerFamilia();
+  const [{ ctx, miembros, invitaciones }, avisosActivos] = await Promise.all([obtenerFamilia(), obtenerPreferenciaAvisos()]);
   const esAdmin = ctx.rol === "admin";
 
   return (
@@ -57,6 +58,7 @@ async function Contenido() {
       </div>
 
       <aside className="flex flex-col gap-4">
+        <AvisosCorreo activos={avisosActivos} />
         <section className="flex items-start gap-3 rounded-tarjeta bg-salvia-suave p-5">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-superficie text-salvia-fuerte"><IconoEscudo /></span>
           <div>
