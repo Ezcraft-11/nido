@@ -11,7 +11,8 @@ if (process.env.VERCEL_ENV === "production") {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
   const problemas: string[] = [];
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url)) problemas.push("NEXT_PUBLIC_SUPABASE_URL falta o no tiene la forma https://xxxx.supabase.co");
-  if (!clave || /[\s"']/.test(clave)) problemas.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY falta o tiene espacios/comillas");
+  if (!/^[A-Za-z0-9_.-]{20,}$/.test(clave))
+    problemas.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY falta, está incompleta o tiene caracteres extraños (espacios, comillas, «…»). Cópiala completa con el botón de copiar de Supabase");
   if (!process.env.NEXT_PUBLIC_SITIO_URL?.startsWith("https://")) problemas.push("NEXT_PUBLIC_SITIO_URL falta o no empieza con https://");
   if (problemas.length) {
     throw new Error(
