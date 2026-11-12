@@ -68,13 +68,15 @@ export default function Privacidad() {
       <p>
         Puedes <b>acceder</b> a tus datos, <b>rectificarlos</b>, <b>cancelarlos</b> (pedir que los borremos) u <b>oponerte</b> a su
         tratamiento, así como revocar tu consentimiento. Escríbenos a <a href={`mailto:${LEGAL.correo}`}>{correo}</a> desde el correo
-        de tu cuenta indicando qué solicitas. Te responderemos en un plazo máximo de 20 días hábiles.
+        de tu cuenta indicando qué solicitas. Te responderemos en un plazo máximo de 20 días hábiles. También puedes borrar tu
+        cuenta tú mismo en cualquier momento desde <b>Familia → Borrar mi cuenta</b>.
       </p>
 
       <h2>7. Cuánto tiempo los conservamos</h2>
       <p>
-        Mientras tu cuenta y tu nido existan. Si pides eliminar tu cuenta, borramos tus datos y, si eres la única persona
-        administradora, también el nido con sus fotos, salvo lo que la ley nos obligue a conservar.
+        Mientras tu cuenta y tu nido existan. Al borrar tu cuenta eliminamos tu nombre, tu correo y tu acceso. Si eres la única
+        persona del nido, también lo borramos con todos sus recuerdos y fotos. Si hay más familia, el nido sigue para ellos con los
+        recuerdos que agregaste, ya sin tu nombre. Solo conservamos lo que la ley nos obligue.
       </p>
 
       <h2>8. Cambios a este aviso</h2>

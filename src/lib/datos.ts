@@ -238,6 +238,66 @@ export async function obtenerHistoria() {
   return { ctx, recuerdos: await leerRecuerdos(ctx) };
 }
 
+export type RecuerdoEditable = {
+  id: string;
+  tipo: Recuerdo["tipo"];
+  titulo: string;
+  texto: string;
+  fecha: string;
+  soloAdmins: boolean;
+  cumplemes: number | null;
+  fotos: { id: string; url: string | null }[];
+  pesoKg: number | null;
+  tallaCm: number | null;
+  hitoTitulo: string | null;
+};
+
+/** Un recuerdo con lo necesario para editarlo. null si no existe o no es visible. */
+export async function obtenerRecuerdoEditable(id: string): Promise<{ ctx: Contexto; recuerdo: RecuerdoEditable | null }> {
+  const ctx = await obtenerContexto();
+  if (MODO_DEMO) {
+    const r = DEMO_RECUERDOS.find((x) => x.id === id);
+    return {
+      ctx,
+      recuerdo: r
+        ? { id: r.id, tipo: r.tipo, titulo: r.titulo, texto: r.texto ?? "", fecha: r.fecha, soloAdmins: false, cumplemes: r.cumplemes ?? null, fotos: [], pesoKg: null, tallaCm: null, hitoTitulo: null }
+        : null,
+    };
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ctx, recuerdo: null };
+  const supabase = await crearClienteServidor();
+  const { data: r } = await supabase
+    .from("recuerdos")
+    .select("id, tipo, titulo, texto, fecha, solo_admins, cumplemes, recuerdo_fotos(id, storage_path, orden), medidas(peso_kg, talla_cm), hitos_bebe(hito_id, hitos_catalogo(titulo))")
+    .eq("id", id)
+    .eq("bebe_id", ctx.bebe.id)
+    .maybeSingle();
+  if (!r) return { ctx, recuerdo: null };
+
+  type Foto = { id: string; storage_path: string; orden: number };
+  const fotos = [...((r.recuerdo_fotos ?? []) as Foto[])].sort((a, b) => a.orden - b.orden);
+  const urls = await firmar(supabase, fotos.map((f) => f.storage_path));
+  const medida = ((r.medidas ?? []) as { peso_kg: number | null; talla_cm: number | null }[])[0];
+  const hito = ((r.hitos_bebe ?? []) as unknown as { hito_id: string | null; hitos_catalogo: { titulo: string } | null }[])[0];
+
+  return {
+    ctx,
+    recuerdo: {
+      id: r.id,
+      tipo: r.tipo as Recuerdo["tipo"],
+      titulo: r.titulo,
+      texto: r.texto ?? "",
+      fecha: r.fecha,
+      soloAdmins: r.solo_admins,
+      cumplemes: r.cumplemes,
+      fotos: fotos.map((f) => ({ id: f.id, url: urls.get(f.storage_path) ?? null })),
+      pesoKg: medida?.peso_kg != null ? Number(medida.peso_kg) : null,
+      tallaCm: medida?.talla_cm != null ? Number(medida.talla_cm) : null,
+      hitoTitulo: hito ? (hito.hitos_catalogo?.titulo ?? "Hito personalizado") : null,
+    },
+  };
+}
+
 export async function obtenerHitos() {
   const ctx = await obtenerContexto();
   return { ctx, ...(await leerHitos(ctx)) };

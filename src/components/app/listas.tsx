@@ -29,7 +29,7 @@ function Chips<T extends string>({ opciones, valor, onCambio }: { opciones: { v:
 
 export type GrupoMes = { clave: string; titulo: string; recuerdos: Recuerdo[] };
 
-export function ListaHistoria({ grupos }: { grupos: GrupoMes[] }) {
+export function ListaHistoria({ grupos, editable = false }: { grupos: GrupoMes[]; editable?: boolean }) {
   const [filtro, setFiltro] = useState<"todo" | "fotos" | TipoRecuerdo>("todo");
   const pasa = (r: Recuerdo) =>
     filtro === "todo" ? true : filtro === "fotos" ? r.fotos.length > 0 || Boolean(r.cumplemes) : r.tipo === filtro;
@@ -61,7 +61,7 @@ export function ListaHistoria({ grupos }: { grupos: GrupoMes[] }) {
                   }`}
                   aria-hidden="true"
                 />
-                <TarjetaRecuerdo r={r} />
+                <TarjetaRecuerdo r={r} editable={editable} />
               </li>
             ))}
           </ol>

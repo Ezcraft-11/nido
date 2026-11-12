@@ -32,7 +32,9 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
             <TarjetaBebe />
           </Suspense>
         </div>
-        <NavLateral />
+        <Suspense fallback={<div className="h-[260px]" />}>
+          <NavLateral />
+        </Suspense>
         <div className="flex-1" />
         <div className="rounded-tarjeta bg-salvia-suave p-4">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold text-salvia-fuerte">
@@ -58,7 +60,9 @@ export default function LayoutApp({ children }: LayoutProps<"/">) {
       )}
 
       <main className="mx-auto max-w-[1180px] px-5 pb-36 pt-6 lg:px-12 lg:pb-12 lg:pt-9">{children}</main>
-      <BarraPestanas />
+      <Suspense fallback={null}>
+        <BarraPestanas />
+      </Suspense>
     </div>
   );
 }

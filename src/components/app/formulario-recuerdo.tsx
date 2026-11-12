@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { crearRecuerdo } from "@/acciones/recuerdos";
+import { crearRecuerdo, editarRecuerdo } from "@/acciones/recuerdos";
 import type { EstadoForm } from "@/acciones/auth";
 import { Boton, clasesBoton } from "@/components/ui/boton";
 import { AreaTexto, Aviso, Campo, Selector } from "@/components/ui/campo";
 import { IconoCamara, IconoCandado, IconoCerrar, IconoCrecimiento, IconoEstrella, IconoMas, IconoNota } from "@/components/ui/iconos";
 import { BUCKET_RECUERDOS, MODO_DEMO } from "@/lib/config";
 import { clienteNavegador } from "@/lib/supabase/client";
+import type { RecuerdoEditable } from "@/lib/datos";
 import type { HitoCatalogo, Rol, TipoRecuerdo } from "@/lib/tipos";
 
 type Props = {
@@ -19,6 +20,8 @@ type Props = {
   nacimiento: string;
   catalogo: HitoCatalogo[];
   inicial: { tipo: TipoRecuerdo; hito: string | null; cumplemes: number | null; titulo: string };
+  /** Si viene, el formulario edita este recuerdo en lugar de crear uno nuevo. */
+  editar?: RecuerdoEditable;
 };
 
 const TIPOS: { v: TipoRecuerdo; t: string; Icono: typeof IconoCamara }[] = [
@@ -30,10 +33,12 @@ const TIPOS: { v: TipoRecuerdo; t: string; Icono: typeof IconoCamara }[] = [
 
 const MAX_MB = 15;
 
-export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, catalogo, inicial }: Props) {
-  const [tipo, setTipo] = useState<TipoRecuerdo>(inicial.tipo);
+export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, catalogo, inicial, editar }: Props) {
+  const [tipo, setTipo] = useState<TipoRecuerdo>(editar?.tipo ?? inicial.tipo);
+  const [quitadas, setQuitadas] = useState<string[]>([]);
+  const previas = (editar?.fotos ?? []).filter((f) => !quitadas.includes(f.id));
   const [hito, setHito] = useState(inicial.hito ?? "");
-  const [titulo, setTitulo] = useState(inicial.titulo);
+  const [titulo, setTitulo] = useState(editar?.titulo ?? inicial.titulo);
   const [archivos, setArchivos] = useState<{ file: File; url: string }[]>([]);
   const [subiendo, setSubiendo] = useState(false);
   const entradaFotos = useRef<HTMLInputElement>(null);
@@ -66,14 +71,14 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
         setSubiendo(false);
       }
     }
-    return crearRecuerdo(prev, fd);
+    return editar ? editarRecuerdo(prev, fd) : crearRecuerdo(prev, fd);
   }, null);
 
   function agregar(lista: FileList | null) {
     if (!lista) return;
     const nuevos = [...lista]
       .filter((f) => f.type.startsWith("image/") && f.size <= MAX_MB * 1024 * 1024)
-      .slice(0, 20 - archivos.length)
+      .slice(0, 20 - archivos.length - previas.length)
       .map((file) => {
         const url = URL.createObjectURL(file);
         urlsCreadas.current.add(url);
@@ -96,6 +101,8 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
   return (
     <form action={accion} className="flex flex-col gap-0">
       <input type="hidden" name="tipo" value={tipo} />
+      {editar && <input type="hidden" name="id" value={editar.id} />}
+      {quitadas.map((id) => <input key={id} type="hidden" name="quitar_foto" value={id} />)}
       {inicial.cumplemes && <input type="hidden" name="cumplemes" value={inicial.cumplemes} />}
 
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
@@ -113,7 +120,7 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
               e.target.value = "";
             }}
           />
-          {archivos.length === 0 ? (
+          {archivos.length + previas.length === 0 ? (
             <label
               htmlFor="fotos"
               onDragOver={(e) => e.preventDefault()}
@@ -129,13 +136,18 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
             </label>
           ) : (
             <ul className="grid grid-cols-3 gap-2">
-              {archivos.map((a, i) => (
-                <li key={a.url} className={`relative overflow-hidden rounded-[18px] bg-hundido ${i === 0 ? "col-span-2 row-span-2 h-[200px] lg:h-[230px]" : "h-[96px] lg:h-[111px]"}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local */}
-                  <img src={a.url} alt={`Foto ${i + 1}`} className="size-full object-cover" />
+              {[
+                ...previas.map((f) => ({ clave: f.id, url: f.url, alQuitar: () => setQuitadas((q) => [...q, f.id]) })),
+                ...archivos.map((a, j) => ({ clave: a.url, url: a.url as string | null, alQuitar: () => quitar(j) })),
+              ].map((a, i) => (
+                <li key={a.clave} className={`relative overflow-hidden rounded-[18px] bg-hundido ${i === 0 ? "col-span-2 row-span-2 h-[200px] lg:h-[230px]" : "h-[96px] lg:h-[111px]"}`}>
+                  {a.url && (
+                    // eslint-disable-next-line @next/next/no-img-element -- vista previa local o URL firmada
+                    <img src={a.url} alt={`Foto ${i + 1}`} className="size-full object-cover" />
+                  )}
                   <button
                     type="button"
-                    onClick={() => quitar(i)}
+                    onClick={a.alQuitar}
                     aria-label={`Quitar foto ${i + 1}`}
                     className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-superficie text-tinta shadow-suave"
                   >
@@ -143,7 +155,7 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
                   </button>
                 </li>
               ))}
-              {archivos.length < 20 && (
+              {archivos.length + previas.length < 20 && (
                 <li>
                   <label htmlFor="fotos" className="grid h-[96px] cursor-pointer place-items-center rounded-[18px] border-[1.5px] border-dashed border-borde bg-hundido text-durazno-fuerte lg:h-[111px]">
                     <IconoMas tam={24} />
@@ -153,11 +165,18 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
               )}
             </ul>
           )}
-          <p className="t-small text-center">{archivos.length ? `${archivos.length} de 20 fotos` : `JPG, PNG o HEIC · hasta ${MAX_MB} MB cada una`}</p>
+          <p className="t-small text-center">{archivos.length + previas.length ? `${archivos.length + previas.length} de 20 fotos` : `JPG, PNG o HEIC · hasta ${MAX_MB} MB cada una`}</p>
         </div>
 
         {/* Datos */}
         <div className="flex flex-col gap-5">
+          {editar ? (
+            <p className="t-small">
+              {TIPOS.find((t) => t.v === tipo)?.t}
+              {editar.hitoTitulo ? ` · ${editar.hitoTitulo}` : ""}
+              {editar.cumplemes ? " · Cumplemes" : ""}
+            </p>
+          ) : (
           <fieldset>
             <legend className="t-cap mb-2">Tipo de recuerdo</legend>
             <div className="grid grid-cols-4 gap-2">
@@ -177,8 +196,9 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
               ))}
             </div>
           </fieldset>
+          )}
 
-          {tipo === "hito" && (
+          {tipo === "hito" && !editar && (
             <Selector
               etiqueta="¿Qué hito?"
               name="hito"
@@ -208,17 +228,17 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
 
           {tipo === "medida" && (
             <div className="grid grid-cols-2 gap-3">
-              <Campo etiqueta="Peso (kg)" name="peso" inputMode="decimal" placeholder="6.9" />
-              <Campo etiqueta="Talla (cm)" name="talla" inputMode="decimal" placeholder="63" />
+              <Campo etiqueta="Peso (kg)" name="peso" inputMode="decimal" placeholder="6.9" defaultValue={editar?.pesoKg ?? undefined} />
+              <Campo etiqueta="Talla (cm)" name="talla" inputMode="decimal" placeholder="63" defaultValue={editar?.tallaCm ?? undefined} />
             </div>
           )}
 
-          <AreaTexto etiqueta={tipo === "medida" ? "Notas (opcional)" : "¿Qué pasó?"} name="texto" maxLength={4000} placeholder="Cuéntalo como te gustaría recordarlo…" />
+          <AreaTexto etiqueta={tipo === "medida" ? "Notas (opcional)" : "¿Qué pasó?"} name="texto" maxLength={4000} defaultValue={editar?.texto} placeholder="Cuéntalo como te gustaría recordarlo…" />
 
           <div className="grid grid-cols-2 gap-3">
-            <Campo etiqueta="Fecha" name="fecha" type="date" required defaultValue={hoy} min={nacimiento} max={hoy} />
+            <Campo etiqueta="Fecha" name="fecha" type="date" required defaultValue={editar?.fecha ?? hoy} min={nacimiento} max={hoy} />
             {rol === "admin" ? (
-              <Selector etiqueta="Quién lo ve" name="solo_admins" defaultValue="no">
+              <Selector etiqueta="Quién lo ve" name="solo_admins" defaultValue={editar?.soloAdmins ? "si" : "no"}>
                 <option value="no">Toda la familia</option>
                 <option value="si">Solo administradores</option>
               </Selector>
@@ -237,9 +257,9 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
       {estado?.error && <div className="mt-5"><Aviso>{estado.error}</Aviso></div>}
 
       <div className="sticky bottom-0 -mx-5 mt-6 flex items-center justify-between gap-3 border-t border-borde bg-superficie px-5 py-4 lg:static lg:mx-0 lg:rounded-b-tarjeta lg:bg-transparent lg:px-0 lg:pb-0">
-        <Link href="/inicio" className={`${clasesBoton("secundario", "chico")} h-12 px-6`}>Cancelar</Link>
+        <Link href={editar ? "/historia" : "/inicio"} className={`${clasesBoton("secundario", "chico")} h-12 px-6`}>Cancelar</Link>
         <Boton type="submit" disabled={ocupado} className="h-12 flex-1 px-6 lg:flex-none">
-          {subiendo ? "Subiendo fotos…" : pendiente ? "Guardando…" : "Guardar recuerdo"}
+          {subiendo ? "Subiendo fotos…" : pendiente ? "Guardando…" : editar ? "Guardar cambios" : "Guardar recuerdo"}
         </Boton>
       </div>
     </form>

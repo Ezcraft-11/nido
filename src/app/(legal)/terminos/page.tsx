@@ -51,9 +51,9 @@ export default function Terminos() {
 
       <h2>6. Cancelar tu cuenta</h2>
       <p>
-        Puedes dejar de usar Nido cuando quieras y pedir que eliminemos tu cuenta escribiendo a{" "}
-        <a href={`mailto:${LEGAL.correo}`}>{correo}</a>. Si eres el único administrador, considera antes nombrar a otra persona
-        como Admin para que tu familia conserve el nido.
+        Puedes dejar de usar Nido cuando quieras y borrar tu cuenta desde <b>Familia → Borrar mi cuenta</b>, o pedirlo escribiendo
+        a <a href={`mailto:${LEGAL.correo}`}>{correo}</a>. Si eres la única persona del nido, se borra también con todos sus
+        recuerdos. Si hay más familia, el nido sigue para ellos y, si eras el único Admin, otra persona toma ese rol.
       </p>
 
       <h2>7. Cambios</h2>

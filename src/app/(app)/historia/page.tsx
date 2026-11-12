@@ -31,7 +31,7 @@ async function Contenido() {
       </div>
     );
   }
-  return <ListaHistoria grupos={[...grupos.values()]} />;
+  return <ListaHistoria grupos={[...grupos.values()]} editable={ctx.rol !== "lector"} />;
 }
 
 export default function Historia() {

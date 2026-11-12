@@ -33,6 +33,7 @@ export const RUTAS_PRIVADAS = [
   "/familia",
   "/recuerdo",
   "/onboarding",
+  "/cuenta",
 ];
 
 /** Rutas solo para visitantes; con sesión se redirige a /inicio. */

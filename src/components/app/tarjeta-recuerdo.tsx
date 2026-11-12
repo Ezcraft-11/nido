@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Etiqueta, etiquetaTipo, Foto } from "@/components/ui/basicos";
 import { IconoCandado } from "@/components/ui/iconos";
 import { fechaCorta } from "@/lib/edad";
@@ -19,7 +20,15 @@ export function TarjetaRecuerdoCompacta({ r, indice = 0 }: { r: Recuerdo; indice
 }
 
 /** Tarjeta de la línea del tiempo. */
-export function TarjetaRecuerdo({ r }: { r: Recuerdo }) {
+function Editar({ id }: { id: string }) {
+  return (
+    <Link href={`/recuerdo/${id}/editar`} className="text-xs font-extrabold text-durazno-fuerte hover:underline">
+      Editar
+    </Link>
+  );
+}
+
+export function TarjetaRecuerdo({ r, editable = false }: { r: Recuerdo; editable?: boolean }) {
   if (r.cumplemes) {
     return (
       <article className="rounded-tarjeta bg-lavanda-suave p-4 lg:p-6">
@@ -30,6 +39,7 @@ export function TarjetaRecuerdo({ r }: { r: Recuerdo }) {
         <h3 className="t-h2 mt-2.5 lg:text-[28px] lg:leading-[34px]">{r.titulo}</h3>
         {r.texto && <p className="mt-1 text-[15px] text-tinta-2">{r.texto}</p>}
         <Galeria fotos={r.fotos} titulo={r.titulo} />
+        {editable && <div className="mt-3 text-right"><Editar id={r.id} /></div>}
       </article>
     );
   }
@@ -45,8 +55,11 @@ export function TarjetaRecuerdo({ r }: { r: Recuerdo }) {
       {r.fotos.length > 0 && <Galeria fotos={r.fotos} titulo={r.titulo} />}
       <div className="mt-3 flex items-center justify-between">
         <span className="t-small">{r.autor === "Tú" ? "Lo agregaste tú" : `${r.autor} lo agregó`}</span>
-        <span className="inline-flex items-center gap-1 text-xs font-bold text-salvia-fuerte">
-          <IconoCandado tam={12} strokeWidth={2.6} /> Familia
+        <span className="flex items-center gap-4">
+          {editable && <Editar id={r.id} />}
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-salvia-fuerte">
+            <IconoCandado tam={12} strokeWidth={2.6} /> Familia
+          </span>
         </span>
       </div>
     </article>

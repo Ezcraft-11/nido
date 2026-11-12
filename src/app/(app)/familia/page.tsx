@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { cancelarInvitacion } from "@/acciones/familia";
 import { FormularioInvitar } from "@/components/app/formulario-invitar";
@@ -59,6 +60,13 @@ async function Contenido() {
 
       <aside className="flex flex-col gap-4">
         <AvisosCorreo activos={avisosActivos} />
+        <section className="tarjeta p-5">
+          <h2 className="t-cap">Tu cuenta</h2>
+          <p className="t-small mt-2 truncate">{ctx.usuario.email}</p>
+          <Link href="/cuenta/borrar" className="mt-3 inline-block text-[13px] font-extrabold text-durazno-fuerte hover:underline">
+            Borrar mi cuenta
+          </Link>
+        </section>
         <section className="flex items-start gap-3 rounded-tarjeta bg-salvia-suave p-5">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-superficie text-salvia-fuerte"><IconoEscudo /></span>
           <div>
