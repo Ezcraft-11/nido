@@ -23,14 +23,21 @@ async function origen() {
 
 const texto = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
-function traducirError(mensaje: string) {
-  const m = mensaje.toLowerCase();
-  if (m.includes("invalid login")) return "Correo o contraseña incorrectos.";
-  if (m.includes("email not confirmed")) return "Confirma tu correo con el enlace que te enviamos antes de entrar.";
-  if (m.includes("already registered") || m.includes("already been registered")) return "Ya existe una cuenta con este correo. Intenta iniciar sesión.";
-  if (m.includes("password") && m.includes("6")) return "La contraseña es muy corta.";
-  if (m.includes("rate limit") || m.includes("too many")) return "Demasiados intentos. Espera un momento y vuelve a intentar.";
-  return "Algo salió mal. Intenta de nuevo en un momento.";
+type ErrorAuth = { message: string; code?: string; status?: number; name?: string };
+
+function traducirError(error: ErrorAuth, donde: string) {
+  const c = error.code ?? "";
+  const m = error.message.toLowerCase();
+  if (c === "invalid_credentials" || m.includes("invalid login"))
+    return "Correo o contraseña incorrectos. Si creaste tu cuenta con Google, entra con ese botón, o usa «¿Olvidaste tu contraseña?».";
+  if (c === "email_not_confirmed" || m.includes("email not confirmed")) return "Confirma tu correo con el enlace que te enviamos antes de entrar.";
+  if (c === "user_already_exists" || c === "email_exists" || m.includes("already registered")) return "Ya existe una cuenta con este correo. Intenta iniciar sesión.";
+  if (c === "weak_password") return "Esa contraseña es muy débil. Usa al menos 8 caracteres con letras y números.";
+  if (c.includes("rate_limit") || m.includes("rate limit") || m.includes("too many") || error.status === 429)
+    return "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentar.";
+  // Error inesperado: queda en los registros del servidor (Vercel → Logs) para revisarlo.
+  console.error(`[auth:${donde}]`, { name: error.name, code: error.code, status: error.status, message: error.message });
+  return `Algo salió mal (${c || error.status || "sin conexión"}). Intenta de nuevo en un momento.`;
 }
 
 export async function iniciarSesion(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
@@ -43,7 +50,7 @@ export async function iniciarSesion(_: EstadoForm, fd: FormData): Promise<Estado
 
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: traducirError(error.message) };
+  if (error) return { error: traducirError(error, "entrar") };
   redirect(destino);
 }
 
@@ -68,7 +75,7 @@ export async function crearCuenta(_: EstadoForm, fd: FormData): Promise<EstadoFo
       emailRedirectTo: `${await origen()}/auth/callback?siguiente=${encodeURIComponent(destino)}`,
     },
   });
-  if (error) return { error: traducirError(error.message) };
+  if (error) return { error: traducirError(error, "crear-cuenta") };
   if (data.session) redirect(destino);
   return { exito: `Te enviamos un correo a ${email}. Abre el enlace para confirmar tu cuenta.` };
 }
@@ -94,10 +101,14 @@ export async function recuperarContrasena(_: EstadoForm, fd: FormData): Promise<
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Revisa que el correo esté bien escrito." };
   if (!MODO_DEMO) {
     const supabase = await crearClienteServidor();
-    // No revelamos si el correo existe o no.
-    await supabase.auth.resetPasswordForEmail(email, {
+    // No revelamos si el correo existe o no; solo avisamos del límite de envíos.
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${await origen()}/auth/callback?siguiente=/recuperar/nueva`,
     });
+    if (error) {
+      const msg = traducirError(error, "recuperar");
+      if (msg.startsWith("Demasiados")) return { error: "Ya enviamos varios correos hace poco. Espera una hora y vuelve a pedirlo." };
+    }
   }
   return { exito: email };
 }
