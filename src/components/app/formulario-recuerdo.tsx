@@ -8,6 +8,7 @@ import { Boton, clasesBoton } from "@/components/ui/boton";
 import { AreaTexto, Aviso, Campo, Selector } from "@/components/ui/campo";
 import { IconoCamara, IconoCandado, IconoCerrar, IconoCrecimiento, IconoEstrella, IconoMas, IconoNota } from "@/components/ui/iconos";
 import { BUCKET_RECUERDOS, MODO_DEMO } from "@/lib/config";
+import { prepararFoto } from "@/lib/fotos";
 import { clienteNavegador } from "@/lib/supabase/client";
 import type { RecuerdoEditable } from "@/lib/datos";
 import type { HitoCatalogo, Rol, TipoRecuerdo } from "@/lib/tipos";
@@ -41,6 +42,8 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
   const [titulo, setTitulo] = useState(editar?.titulo ?? inicial.titulo);
   const [archivos, setArchivos] = useState<{ file: File; url: string }[]>([]);
   const [subiendo, setSubiendo] = useState(false);
+  const [preparando, setPreparando] = useState(0);
+  const [avisoFotos, setAvisoFotos] = useState<string | null>(null);
   const entradaFotos = useRef<HTMLInputElement>(null);
   const urlsCreadas = useRef(new Set<string>());
 
@@ -74,17 +77,32 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
     return editar ? editarRecuerdo(prev, fd) : crearRecuerdo(prev, fd);
   }, null);
 
-  function agregar(lista: FileList | null) {
+  async function agregar(lista: FileList | null) {
     if (!lista) return;
-    const nuevos = [...lista]
-      .filter((f) => f.type.startsWith("image/") && f.size <= MAX_MB * 1024 * 1024)
-      .slice(0, 20 - archivos.length - previas.length)
-      .map((file) => {
+    // Windows a veces no reconoce el tipo de los HEIC: también los aceptamos por extensión.
+    const elegidos = [...lista]
+      .filter((f) => f.type.startsWith("image/") || /\.hei[cf]$/i.test(f.name))
+      .slice(0, 20 - archivos.length - previas.length);
+    if (!elegidos.length) return;
+    setAvisoFotos(null);
+    setPreparando((n) => n + elegidos.length);
+    let fallidas = 0;
+    const nuevos: { file: File; url: string }[] = [];
+    for (const original of elegidos) {
+      try {
+        const file = await prepararFoto(original);
+        if (file.size > MAX_MB * 1024 * 1024) throw new Error("muy grande");
         const url = URL.createObjectURL(file);
         urlsCreadas.current.add(url);
-        return { file, url };
-      });
-    setArchivos((a) => [...a, ...nuevos]);
+        nuevos.push({ file, url });
+      } catch {
+        fallidas++;
+      } finally {
+        setPreparando((n) => n - 1);
+      }
+    }
+    setArchivos((a) => [...a, ...nuevos].slice(0, 20 - previas.length));
+    if (fallidas) setAvisoFotos(fallidas === 1 ? "Una foto no se pudo abrir. Prueba con otra o haz una captura de pantalla de ella." : `${fallidas} fotos no se pudieron abrir. Prueba con otras.`);
   }
 
   function quitar(i: number) {
@@ -96,7 +114,7 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
     }
   }
 
-  const ocupado = pendiente || subiendo;
+  const ocupado = pendiente || subiendo || preparando > 0;
 
   return (
     <form action={accion} className="flex flex-col gap-0">
@@ -111,7 +129,7 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
           <input
             ref={entradaFotos}
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             multiple
             className="sr-only"
             id="fotos"
@@ -165,6 +183,8 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
               )}
             </ul>
           )}
+          {preparando > 0 && <p className="t-small text-center font-bold">Preparando {preparando === 1 ? "1 foto" : `${preparando} fotos`}…</p>}
+          {avisoFotos && <Aviso>{avisoFotos}</Aviso>}
           <p className="t-small text-center">{archivos.length + previas.length ? `${archivos.length + previas.length} de 20 fotos` : `JPG, PNG o HEIC · hasta ${MAX_MB} MB cada una`}</p>
         </div>
 
@@ -259,7 +279,7 @@ export function FormularioRecuerdo({ familiaId, bebeId, rol, hoy, nacimiento, ca
       <div className="sticky bottom-0 -mx-5 mt-6 flex items-center justify-between gap-3 border-t border-borde bg-superficie px-5 py-4 lg:static lg:mx-0 lg:rounded-b-tarjeta lg:bg-transparent lg:px-0 lg:pb-0">
         <Link href={editar ? "/historia" : "/inicio"} className={`${clasesBoton("secundario", "chico")} h-12 px-6`}>Cancelar</Link>
         <Boton type="submit" disabled={ocupado} className="h-12 flex-1 px-6 lg:flex-none">
-          {subiendo ? "Subiendo fotos…" : pendiente ? "Guardando…" : editar ? "Guardar cambios" : "Guardar recuerdo"}
+          {preparando ? "Preparando fotos…" : subiendo ? "Subiendo fotos…" : pendiente ? "Guardando…" : editar ? "Guardar cambios" : "Guardar recuerdo"}
         </Boton>
       </div>
     </form>
